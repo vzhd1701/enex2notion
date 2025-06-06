@@ -29,15 +29,14 @@ def parse_args(argv):
                 " [NEEDED FOR UPLOAD]"
             ),
         },
-        "--root-page": {
-            "default": "Evernote ENEX Import",
+        "--pageid": {
             "help": (
-                "root page name for the imported notebooks,"
-                " it will be created if it does not exist"
-                ' (default: "Evernote ENEX Import")'
+                "Parent page ID where imported notebooks will be created"
+                " [NEEDED FOR UPLOAD]"
             ),
-            "metavar": "NAME",
+            "metavar": "PAGE_ID",
         },
+
         "--mode": {
             "choices": ["DB", "PAGE"],
             "default": "DB",

@@ -39,10 +39,10 @@ requests = "^2.31.0"
 w3lib = "^2.1.2"
 tinycss2 = "^1.2.1"
 pdfkit = "^1.0.0"
-PyMuPDF = "^1.23.5"
-notion-vzhd1701-fork = "0.0.37"
+PyMuPDF = "^1.24.11"
 tqdm = "^4.66.1"
-lxml = "^4.9.3"
+lxml = "^5.2.2"
+notion-client = "^2.3.0"
 
 [tool.poetry.group.test]
 optional = true

@@ -1,19 +1,24 @@
 import logging
 import sys
 
-from notion.block import PageBlock
-from notion.client import NotionClient
-from requests import HTTPError, codes
+from notion_client import Client
+from notion_client.errors import APIResponseError
 
 from enex2notion.utils_exceptions import BadTokenException
 
 logger = logging.getLogger(__name__)
 
 
-def get_root(token, name):
+def get_root(token, pageid=None):
     if not token:
         logger.warning(
             "No token provided, dry run mode. Nothing will be uploaded to Notion!"
+        )
+        return None
+
+    if not pageid:
+        logger.warning(
+            "No parent page ID provided! Please use --pageid to specify where to create pages."
         )
         return None
 
@@ -23,29 +28,40 @@ def get_root(token, name):
         logger.error("Invalid token provided!")
         sys.exit(1)
 
-    return get_import_root(client, name)
+    return get_import_root(client, pageid)
 
 
 def get_notion_client(token):
     try:
-        return NotionClient(token_v2=token)
-    except HTTPError as e:  # pragma: no cover
-        if e.response.status_code == codes["unauthorized"]:
+        client = Client(auth=token)
+        # Test the client by trying to list users
+        client.users.list()
+        # Make token discoverable
+        client.auth = token
+        client._auth = token
+        client._token = token
+        return client
+    except APIResponseError as e:
+        if e.status == 401:
             raise BadTokenException
         raise
+    except Exception:
+        raise BadTokenException
 
 
-def get_import_root(client, title):
+def get_import_root(client, pageid):
+    """
+    Get the page specified by pageid to use as the import root.
+    
+    This will be the direct parent for all imported notebooks.
+    """
     try:
-        top_pages = client.get_top_level_pages()
-    except KeyError:  # pragma: no cover
-        # Need empty account to test
-        top_pages = []
-
-    for page in top_pages:
-        if isinstance(page, PageBlock) and page.title == title:
-            logger.info(f"'{title}' page found")
-            return page
-
-    logger.info(f"Creating '{title}' page...")
-    return client.current_space.add_page(title)
+        # Get the page specified by pageid
+        page = client.pages.retrieve(page_id=pageid)
+        page["_client"] = client
+        logger.info(f"Using page as import root: {pageid}")
+        return page
+        
+    except APIResponseError as e:
+        logger.error(f"Failed to retrieve import root page {pageid}: {e}")
+        raise
